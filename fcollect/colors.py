@@ -5,7 +5,8 @@
 - W: 채도(S) < 0.12 이고 V > 0.80
 - 회색(채도 낮고 중간 밝기)은 분류하지 않는다(None).
 - 유채색: S >= 0.35, V >= 0.30 일 때 색상(H) 구간으로 나눈다.
-- 색 이름(cyan, magenta ...)이 있으면 색상 구간 근처(여유 15도)까지 그 이름을 따른다.
+- 색 이름(cyan, magenta ...)이 있으면 색상 구간 중심에서 45도 안까지 그 이름을 따른다.
+- 2색·그라데이션 이름, 투명·내추럴·회색 이름의 흰색, 어두운 노랑(올리브), 연한 빨강·자주(분홍)는 뺀다.
 """
 from __future__ import annotations
 
@@ -39,6 +40,13 @@ NAME_HINTS = {
 }
 
 HEX_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
+
+# 한 가지 색이 아닌 필라멘트(그라데이션, 2색, 무지개 등)는 분류하지 않는다
+MULTI_RE = re.compile(r"&|\+|/|\bdual\b|\btri\b|gradient|rainbow|multi|tricolor|bicolor|galaxy|marble|그라데이션|무지개", re.I)
+# W 로 보이더라도 투명·내추럴·회색 계열 이름이면 흰색으로 치지 않는다
+# 노랑 구간이어도 이런 이름은 노랑으로 치지 않는다
+NOT_YELLOW_RE = re.compile(r"olive|khaki|brown|beige|bronze|gold|tan|sand|올리브|카키|갈색|베이지|골드", re.I)
+NOT_WHITE_RE = re.compile(r"clear|transparent|natural|gr[ae]y|silver|투명|내추럴|회색|그레이", re.I)
 
 
 def norm_hex(value) -> str | None:
@@ -76,6 +84,8 @@ def name_hint(color_name: str | None) -> str | None:
 
 def classify(hex_value: str | None, color_name: str | None = None) -> tuple[str | None, float]:
     """(분류, 신뢰도 0~1) 를 돌려준다. 분류할 수 없으면 (None, 0)."""
+    if color_name and MULTI_RE.search(color_name):
+        return None, 0.0
     h = norm_hex(hex_value)
     hint = name_hint(color_name)
     if not h:
@@ -84,15 +94,23 @@ def classify(hex_value: str | None, color_name: str | None = None) -> tuple[str 
     if v < 0.22:
         return "K", 0.95 if hint in (None, "K") else 0.6
     if s < 0.12 and v > 0.80:
+        if color_name and NOT_WHITE_RE.search(color_name):
+            return None, 0.0
         return "W", 0.95 if hint in (None, "W") else 0.6
     if s < 0.35 or v < 0.30:
         if hint in ("K", "W"):
             return hint, 0.5
         return None, 0.0
-    if hint in HUE_CENTER and _hue_dist(hue, HUE_CENTER[hint]) <= 45:
+    if hint in HUE_CENTER and _hue_dist(hue, HUE_CENTER[hint]) <= 45 \
+            and not (hint == "Y" and (v < 0.65 or NOT_YELLOW_RE.search(color_name or ""))) and not (hint in ("R", "M") and s < 0.55):
         return hint, 0.9
     for cls, lo, hi in HUE_BINS:
         if lo <= hue < hi:
+            # 어두운 노랑은 올리브·갈색, 연한 빨강·자주는 분홍이므로 뺀다
+            if cls == "Y" and (v < 0.65 or (color_name and NOT_YELLOW_RE.search(color_name))):
+                return None, 0.0
+            if cls in ("R", "M") and s < 0.55:
+                return None, 0.0
             conf = max(0.5, 1 - _hue_dist(hue, HUE_CENTER[cls]) / 60)
             return cls, round(conf, 2)
     return None, 0.0

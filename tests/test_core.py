@@ -198,3 +198,9 @@ def test_covered_brands_first(tmp_path):
     for it in m.items.values():
         db.upsert_filament(con, catalog.finalize(it, cfg))
     assert runner.pick_batch(con, cfg, 1)[0]["brand"] == "QIDI Tech"
+
+
+@pytest.mark.parametrize("hex_,name", [("#6B7A2A", "Olive Green"), ("#E0E0E0", "Light Gray"), ("#F0F0F0", "Clear"),
+                                       ("#F49AC1", "Pink"), ("#204030", "Emerald Green & Black")])
+def test_classify_excluded(hex_, name):
+    assert colors.classify(hex_, name)[0] is None

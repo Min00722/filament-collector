@@ -83,6 +83,7 @@ enabled = true
 name = "SUNLU 공식몰"
 base_url = "https://store.sunlu.com"
 brands = ["SUNLU"]
+ship_from_prefer = ["ship to usa"]
 domestic = false
 currency = "USD"
 enabled = true

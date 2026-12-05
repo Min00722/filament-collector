@@ -10,7 +10,7 @@ from pathlib import Path
 from fcollect import colors, db
 
 STOCK_LABEL = {"in_stock": "재고있음(공식몰 확인)", "listed": "판매중(추정)",
-               "out_of_stock": "품절", "overseas": "해외 직구만 재고있음", "none": "판매처 못 찾음",
+               "out_of_stock": "품절", "overseas": "해외 직구만 재고있음", "overseas_oos": "해외 직구 품절", "none": "판매처 못 찾음",
                "unchecked": "미조사"}
 
 CSV_COLS = ["id", "color_class", "brand", "material", "product", "color_name", "hex", "hex_source",
@@ -56,9 +56,11 @@ def summarize(con) -> list[dict]:
             stock = "out_of_stock"
         elif "overseas_in_stock" in stocks:
             stock = "overseas"
+        elif "overseas_out_of_stock" in stocks:
+            stock = "overseas_oos"
         else:
             stock = "none"
-        want = "overseas_in_stock" if stock == "overseas" else stock
+        want = {"overseas": "overseas_in_stock", "overseas_oos": "overseas_out_of_stock"}.get(stock, stock)
         basis = sorted({o["stock_basis"] for o in offs if o["stock"] == want and o["stock_basis"]})
         links = _loads(f["links"], [])
         out.append({
@@ -129,8 +131,8 @@ def write_all(con, out_dir: Path, mixcolor_only_td: bool = True) -> dict:
     meta = {"generated_at": db.now(), "count": len(rows),
             "sources": {"ofd": "Open Filament Database (SimplyPrint, MIT)",
                         "filamentcolors": "filamentcolors.xyz (CC BY 4.0)",
-                        "naver": "네이버 쇼핑 검색 API", "manual": "직접 입력"},
-            "notes": ["domestic_stock 이 '판매중(추정)' 이면 검색 노출 기준이며 실제 재고는 상품 페이지에서 확인 필요",
+                        "shopify": "공식몰 공개 상품 목록(products.json)", "manual": "직접 입력"},
+            "notes": ["해외 직구 가격은 config 의 [fx] 환율로 원화 환산한 값(배송비·관세 제외)",
                       "kind_guess 는 TD 유무로 정한 추정값", "color_class 는 HEX 색상 구간으로 나눈 자동 분류"]}
     (out_dir / "filaments.json").write_text(
         json.dumps({"meta": meta, "filaments": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
