@@ -216,3 +216,39 @@ def test_color_option_with_product_words():
     assert not st.offers_for({"brand": "Panchroma", "material": "PLA", "product": "PLA Silk", "color_name": "Red"})
     assert colors.classify("#20A0A0", "Chameleon Teal Yellow")[0] is None
     assert colors.classify("#F0F0F0", "White To Glow Green")[0] is None
+
+
+WIKI_SAMPLE = """
+| SKU | Product Name | Color Name | HEX Code | TD |
+| --- | --- | --- | --- | --- |
+| CA02001 | Panchroma Translucent PLA | Translucent Cyan | #08ABFB | 8 |
+| CA02002 | Panchroma™ Translucent PLA | Translucent Magenta | #D93B90 | 7.8 |
+| CA14022 | Panchroma CoPE | Magenta | #F24574 | 3.5 |
+| PA02008 | PolyLite PLA | Magenta | #E5007E | 2.1 |
+| PA99999 | PolyTerra PLA | Sakura Pink | #F2A7C0 | |
+"""
+
+
+def test_polymaker_wiki_parse_and_merge(tmp_path):
+    from fcollect.sources import polymaker_wiki
+    recs = list(polymaker_wiki.parse(WIKI_SAMPLE))
+    assert len(recs) == 5
+    c = recs[0]
+    assert (c["brand"], c["material"], c["product"], c["color_name"], c["td"]) == ("Panchroma", "PLA", "Translucent PLA", "Cyan", 8.0)
+    assert recs[2]["material"] == "PET" and recs[3]["brand"] == "Polymaker" and recs[4]["td"] is None
+    # OFD 의 PolyLite 브랜드 항목과 별칭으로 합쳐진다
+    cfg = _cfg(tmp_path)
+    m = catalog.Merger()
+    m.add({"brand": "PolyLite", "material": "PLA", "product": "PLA", "color_name": "Magenta", "hex": "#E0007A",
+           "td": None, "props": {}, "links": [], "source": "ofd"})
+    m.add({"brand": "Panchroma", "material": "PLA", "product": "Translucent PLA", "color_name": "Cyan", "hex": "#08ABFB",
+           "td": 8, "props": {}, "links": [], "source": "ofd"})
+    for r in recs:
+        m.add(r, fuzzy=True)
+    rows = [catalog.finalize(it, cfg) for it in m.items.values()]
+    rows = [r for r in rows if r]
+    poly = [r for r in rows if r["brand"] == "PolyLite"][0]
+    assert poly["td"] == 2.1 and poly["td_source"] == "polymaker_wiki"
+    cyan = [r for r in rows if r["color_name"] == "Cyan"][0]
+    assert cyan["td_values"] == {"ofd": 8, "polymaker_wiki": 8.0}
+    assert sum(1 for r in rows if r["color_class"] == "M") == 3

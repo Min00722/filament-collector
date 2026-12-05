@@ -1,3 +1,8 @@
 brand,material,product,color_name,hex,td,source_note
 Prusament,PLA,Prusament PLA,Pineapple Yellow,#EFD006,7.6,Prusa 도움말 HueForge TD 표 (help.prusa3d.com 762314)
 Prusament,ASA,Prusament ASA,Jet Black,#292824,0.4,Prusa 도움말 HueForge TD 표 (help.prusa3d.com 762314)
+Bambu Lab,PLA,PLA Basic,Cyan,#0086D6,8,커뮤니티 값 3dfilamentprofiles.com (2026-12-05 확인)
+Bambu Lab,PLA,PLA Basic,Magenta,#EC008C,4.58,커뮤니티 값 3dfilamentprofiles.com (2026-12-05 확인)
+Bambu Lab,PLA,PLA Basic,Turquoise,#00B1B7,1.6,커뮤니티 값 3dfilamentprofiles.com (2026-12-05 확인)
+Bambu Lab,PLA,PLA Matte,Sky Blue,#56B7E6,1,커뮤니티 값 3dfilamentprofiles.com (2026-12-05 확인)
+Bambu Lab,PLA,PLA Matte,Plum,#950051,2,커뮤니티 값 3dfilamentprofiles.com (2026-12-05 확인)

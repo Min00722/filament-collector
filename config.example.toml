@@ -16,9 +16,10 @@ colors = ["C", "M", "Y", "K", "W", "R", "G", "B"]
 diameter = 1.75
 
 [catalog]
-# TD/HEX 를 가져올 출처. 순서가 앞일수록 TD 값이 겹칠 때 우선합니다.
-sources = ["manual", "ofd", "filamentcolors"]
-# 출처별 신뢰 순서: manual(직접 입력) > ofd(제조사 공개값 위주) > filamentcolors(커뮤니티 측정)
+# TD/HEX 를 가져올 출처(읽는 순서).
+sources = ["manual", "ofd", "polymaker_wiki", "filamentcolors"]
+# TD 값이 겹칠 때 신뢰 순서: manual(직접 입력) > polymaker_wiki(제조사 공식표) > ofd(제조사 공개값 위주) > filamentcolors(커뮤니티 측정)
+# (sources 는 읽는 순서, 신뢰 순서는 코드의 SOURCE_RANK 로 정해집니다)
 manual_csv = "data/manual_td.csv"
 # Open Filament Database: 비워 두면 GitHub 에서 zip 을 받습니다. 이미 clone 했으면 그 폴더 경로.
 ofd_path = ""

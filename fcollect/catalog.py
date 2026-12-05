@@ -5,9 +5,9 @@ import math
 import re
 
 from fcollect import colors, db
-from fcollect.sources import filamentcolors, manual, ofd
+from fcollect.sources import filamentcolors, manual, ofd, polymaker_wiki
 
-SOURCE_RANK = {"manual": 0, "ofd": 1, "filamentcolors": 2}
+SOURCE_RANK = {"manual": 0, "polymaker_wiki": 1, "ofd": 2, "filamentcolors": 3}
 
 
 def slug(s: str | None) -> str:
@@ -75,13 +75,23 @@ class Merger:
         if k in self.items:
             self._merge_into(self.items[k], r)
             return
-        if fuzzy:  # 같은 브랜드·같은 색 이름·같은 소재·비슷한 색이면 같은 필라멘트로 본다
-            bc = slug(r["brand"]) + "|" + slug(r["color_name"])
-            for ck in self._by_bc.get(bc, []):
-                c = self.items[ck]
-                if slug(c["material"]) == slug(r["material"]) and delta_e(c["hex"], r.get("hex")) < 12:
-                    self._merge_into(c, r)
-                    return
+        if fuzzy:  # 같은 브랜드(별칭 포함)·같은 색 이름·같은 소재·비슷한 색이면 같은 필라멘트로 본다
+            best = None
+            for b in [r["brand"], *r.get("brand_aliases", [])]:
+                bc = slug(b) + "|" + slug(r["color_name"])
+                for ck in self._by_bc.get(bc, []):
+                    c = self.items[ck]
+                    if slug(c["material"]) != slug(r["material"]):
+                        continue
+                    d = delta_e(c["hex"], r.get("hex"))
+                    # 제품명이 같으면 가산점(같은 브랜드에 같은 색 이름의 다른 제품군이 있을 때)
+                    same_prod = slug(c["product"]) == slug(r["product"])
+                    score = d - (5 if same_prod else 0)
+                    if d < 12 and (best is None or score < best[0]):
+                        best = (score, c)
+            if best:
+                self._merge_into(best[1], r)
+                return
         self._new(k, r)
 
 
@@ -108,7 +118,7 @@ def finalize(it: dict, cfg) -> dict | None:
 def build(cfg, fetcher, con, log=print) -> dict:
     m = Merger()
     stats = {}
-    for src in cfg["catalog"].get("sources", ["manual", "ofd", "filamentcolors"]):
+    for src in cfg["catalog"].get("sources", ["manual", "ofd", "polymaker_wiki", "filamentcolors"]):
         n = 0
         try:
             if src == "manual":
@@ -117,6 +127,8 @@ def build(cfg, fetcher, con, log=print) -> dict:
                 it = ofd.records(ofd.load_tree(cfg, fetcher), cfg["general"].get("diameter", 1.75))
             elif src == "filamentcolors":
                 it = filamentcolors.records(cfg, fetcher)
+            elif src == "polymaker_wiki":
+                it = polymaker_wiki.records(cfg, fetcher)
             else:
                 log(f"  알 수 없는 출처: {src}")
                 continue
