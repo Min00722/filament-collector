@@ -129,12 +129,24 @@ def build(cfg, fetcher, con, log=print) -> dict:
             continue
         stats[src] = n
         log(f"  [{src}] 레코드 {n}개")
-    kept = 0
+    kept_ids = []
     for it in m.items.values():
         row = finalize(it, cfg)
         if row:
             db.upsert_filament(con, row)
-            kept += 1
+            kept_ids.append(row["id"])
+    kept = len(kept_ids)
+    # 모든 출처를 잘 읽었을 때만, 이번 목록에서 빠진 필라멘트(분류 규칙이 바뀐 것 등)를 지운다
+    if kept and not any(isinstance(v, str) for v in stats.values()):
+        con.execute("CREATE TEMP TABLE IF NOT EXISTS keep_ids (id TEXT PRIMARY KEY)")
+        con.execute("DELETE FROM keep_ids")
+        con.executemany("INSERT OR IGNORE INTO keep_ids VALUES (?)", [(i,) for i in kept_ids])
+        removed = con.execute("DELETE FROM filaments WHERE id NOT IN (SELECT id FROM keep_ids)").rowcount
+        con.execute("DELETE FROM offers WHERE filament_id NOT IN (SELECT id FROM keep_ids)")
+        con.execute("DELETE FROM market_state WHERE filament_id NOT IN (SELECT id FROM keep_ids)")
+        stats["removed"] = removed
+        if removed:
+            log(f"  목록에서 빠진 필라멘트 {removed}개를 지웠습니다(분류 규칙 변경 등)")
     con.commit()
     stats["kept"] = kept
     stats["merged_total"] = len(m.items)
