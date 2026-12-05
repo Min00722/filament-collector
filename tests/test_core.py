@@ -184,3 +184,17 @@ def test_shopify_real_shapes():
                                 "domestic": False}, FakeFetcher({"products.json": {"products": [qidi]}}), {"USD": 1000})
     assert st2.offers_for({"brand": "QIDI Tech", "material": "ASA", "product": "ASA", "color_name": "Green", "hex": "#80C020"})
     assert not st2.offers_for({"brand": "QIDI Tech", "material": "ASA", "product": "ASA", "color_name": "Green", "hex": "#004000"})
+
+
+def test_covered_brands_first(tmp_path):
+    cfg = _cfg(tmp_path)
+    cfg["naver"]["enabled"] = False
+    cfg["shopify"] = [{"name": "Q", "base_url": "https://q", "brands": ["QIDI Tech"], "enabled": True}]
+    con = db.connect(tmp_path / "t.db")
+    m = catalog.Merger()
+    for b in ("Anycubic", "QIDI Tech"):
+        m.add({"brand": b, "material": "PLA", "product": "PLA", "color_name": "Black", "hex": "#000000",
+               "td": 1.0 if b == "Anycubic" else None, "props": {}, "links": [], "source": "ofd"})
+    for it in m.items.values():
+        db.upsert_filament(con, catalog.finalize(it, cfg))
+    assert runner.pick_batch(con, cfg, 1)[0]["brand"] == "QIDI Tech"

@@ -8,15 +8,32 @@ from fcollect.market import naver, shopify
 from fcollect.matching import build_query
 
 
+def covered_brands(cfg) -> list[str]:
+    """켜 둔 상점이 다루는 브랜드(소문자·영숫자만). 네이버가 켜져 있으면 전부 대상이라 빈 목록."""
+    import re
+    if cfg["naver"].get("enabled") and cfg["naver"].get("client_id"):
+        return []
+    out = set()
+    for st in cfg.get("shopify", []):
+        if st.get("enabled", True):
+            for b in list(st.get("brands") or []) + ([st["brand"]] if st.get("brand") else []):
+                out.add(re.sub(r"[^0-9a-z]", "", b.lower()))
+    return sorted(out)
+
+
 def pick_batch(con, cfg, n: int) -> list[dict]:
     hours = float(cfg["market"].get("recheck_hours", 72))
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).replace(microsecond=0).isoformat()
     td_clause = "" if cfg["market"].get("include_without_td", True) else "AND f.td IS NOT NULL"
+    # 켜 둔 상점이 다루는 브랜드를 먼저 조사한다(판매처가 없는 브랜드는 뒤로)
+    cov = covered_brands(cfg)
+    con.create_function("compact", 1, lambda x: "".join(c for c in (x or "").lower() if c.isascii() and c.isalnum()))
+    cov_sql = f"compact(f.brand) IN ({','.join('?' * len(cov))})" if cov else "1"
     rows = con.execute(
         f"""SELECT f.* FROM filaments f LEFT JOIN market_state s ON s.filament_id = f.id
             WHERE (s.last_checked IS NULL OR s.last_checked < ?) {td_clause}
-            ORDER BY (s.last_checked IS NOT NULL), f.priority DESC, f.id LIMIT ?""",
-        (cutoff, n)).fetchall()
+            ORDER BY ({cov_sql}) DESC, (s.last_checked IS NOT NULL), f.priority DESC, f.id LIMIT ?""",
+        (cutoff, *cov, n)).fetchall()
     return [dict(r) for r in rows]
 
 
