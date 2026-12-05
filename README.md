@@ -27,6 +27,7 @@ run.bat status           :: 진행 상황
 |---|---|---|
 | TD, HEX, 물성 | [Open Filament Database](https://github.com/SimplyPrint/open-filament-database) (MIT) | 1.6만 색상, TD 는 일부(약 340개). 제조사 공개값 위주 |
 | TD, HEX | [Polymaker 공식 위키 HEX·TD 표](https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances) | Panchroma·PolyTerra·PolyLite 등 약 1,000색, 제조사 공식값 |
+| TD, HEX | [Polymaker 공식 위키 HEX·TD 표](https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances) | Panchroma·PolyTerra·PolyLite 등 약 1,000색, 제조사 공식값 |
 | TD, HEX | [filamentcolors.xyz API](https://filamentcolors.xyz) (CC BY 4.0) | TD 있는 스와치 약 730개, 커뮤니티 측정값 |
 | TD, HEX | `data/manual_td.csv` | 직접 입력(제조사 표, HueForge, TD-1 측정). 가장 우선 |
 | 가격, 재고 (직구) | 해외 Shopify 공식몰: QIDI, SUNLU, Elegoo(미국), Polymaker(미국) | 외화 가격을 `[fx]` 환율로 원화 환산 → "해외 직구만 재고있음" |
