@@ -1,0 +1,69 @@
+# 필라멘트 정보 수집기 (fcollect)
+
+국내에서 살 수 있거나 들여올 수 있는 3D 프린터 필라멘트 중 **C/M/Y/K/W/R/G/B** 색의
+**TD 값, HEX 코드, 물성, 가격, 구입처, 국내 재고**를 n개 단위로 반복 수집합니다.
+Python 3.11 이상 표준 라이브러리만 씁니다(설치할 패키지 없음).
+
+## 빠른 시작 (Windows)
+
+```bat
+copy config.example.toml config.toml
+rem config.toml 의 [naver] client_id / client_secret 을 채웁니다
+run.bat catalog          :: TD/HEX 목록 만들기 (처음 한 번, 이후 하루 1번이면 충분)
+run.bat market -n 20     :: 20개만 시장 조사
+run.bat export           :: out\ 에 결과 파일 만들기
+run.bat run -n 20 --loop :: 위 과정을 10분 간격으로 계속 반복
+run.bat status           :: 진행 상황
+```
+
+멈췄다가 다시 실행해도 이어서 합니다. 이미 조사한 필라멘트는 `recheck_hours`(기본 72시간)가
+지나야 다시 조사합니다.
+
+## 데이터 출처와 신뢰도
+
+| 항목 | 출처 | 비고 |
+|---|---|---|
+| TD, HEX, 물성 | [Open Filament Database](https://github.com/SimplyPrint/open-filament-database) (MIT) | 1.6만 색상, TD 는 일부(약 340개). 제조사 공개값 위주 |
+| TD, HEX | [filamentcolors.xyz API](https://filamentcolors.xyz) (CC BY 4.0) | TD 있는 스와치 약 730개, 커뮤니티 측정값 |
+| TD, HEX | `data/manual_td.csv` | 직접 입력(제조사 표, HueForge, TD-1 측정). 가장 우선 |
+| 가격, 판매처 | 네이버 쇼핑 검색 API (공식) | 재고 정보는 주지 않음 → "판매중(추정)" |
+| 가격, 재고 | Shopify 공식몰 `products.json` (예: Bambu Lab 한국몰) | 재고를 직접 표시 → "재고있음(공식몰 확인)" / "품절" |
+
+TD 값이 여러 출처에 있으면 `manual > ofd > filamentcolors` 순으로 고르고, 전부 `td_values` 에 남깁니다.
+
+HueForge 앱 안의 필라멘트 라이브러리는 공개 다운로드가 없어서 자동 수집하지 않습니다.
+필요한 값은 `manual_td.csv` 에 적어 주세요.
+
+## 추정값 표시
+
+- `color_class`: HEX 를 색상 구간으로 자동 분류한 값(주황·보라·회색은 제외). `color_conf` 가 신뢰도.
+- `domestic_stock`: `판매중(추정)` 은 네이버 검색에 나온다는 뜻이며 실제 재고는 상품 페이지에서 확인 필요.
+- `kind_guess`: TD 가 1.5 초과면 `trans`(반투명), 아니면 `opaque` 로 추정.
+- `korea_brands`(config): 국내에서 흔히 팔리는 브랜드 추정 목록. 조사 순서만 바꿉니다.
+
+## 출력 (`out/`)
+
+- `filaments.csv` — 엑셀용(UTF-8 BOM). 필라멘트당 한 줄, 최저가와 판매처.
+- `filaments.json` — 판매처 목록(`offers`)과 물성(`props`)까지 모두.
+- `mixcolor_filaments.json` — mixcolor 필라멘트 형식(schema 2) 묶음. mixcolor 의 가져오기로 바로 넣을 수 있습니다.
+  TD 있는 필라멘트만 넣으며 `export --mixcolor-all` 이면 전부 넣습니다.
+- `viewer.html` — 색 분류·소재·TD·가격·재고로 거르고 정렬하는 탐색기(TD × kg당 가격 산점도 + 표). 인터넷 없이 열립니다.
+
+## 수집 예절
+
+- 모든 웹 페이지 요청 전에 robots.txt 를 확인하고, 막혀 있으면 받지 않습니다.
+- 같은 사이트에 1.5초 이상 간격, 12시간 디스크 캐시, 429/5xx 는 점점 늦춰 재시도.
+- 쿠팡·11번가 등은 공식 API 가 제휴 승인제이거나 robots/약관상 수집이 막혀 있어 넣지 않았습니다.
+
+## 네이버 API 키
+
+[네이버 개발자센터](https://developers.naver.com/apps) 에서 애플리케이션을 만들고 "검색" API 를 고르면
+Client ID / Secret 이 나옵니다(하루 25,000회). 네이버는 검색 API 를 NAVER API HUB 로 옮기는 중이며
+기존 키는 2027-06-30 까지 쓸 수 있다고 안내됐습니다. 쇼핑 검색이 API HUB 로 옮겨지면 `config.toml` 의
+`endpoint` 와 키만 바꾸면 됩니다(헤더 이름이 바뀌면 `fcollect/market/naver.py` 수정 필요).
+
+## 테스트
+
+```
+python -m pytest tests
+```

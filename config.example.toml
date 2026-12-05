@@ -1,0 +1,57 @@
+# 필라멘트 수집기 설정. 이 파일을 config.toml 로 복사해서 고쳐 쓰세요.
+# (config.toml 은 키가 들어가므로 git 에 올리지 않습니다.)
+
+[general]
+db_path = "data/collector.db"
+cache_dir = "data/cache"
+out_dir = "out"
+# 같은 사이트에 보내는 요청 사이의 최소 간격(초)
+min_interval_sec = 1.5
+# 디스크 캐시 유지 시간(시간). 같은 URL 은 이 시간 안에 다시 받지 않습니다.
+cache_ttl_hours = 12
+user_agent = "filament-collector/0.1 (personal research)"
+# 수집 대상 색 분류
+colors = ["C", "M", "Y", "K", "W", "R", "G", "B"]
+# 지름(mm). 1.75 만 모읍니다.
+diameter = 1.75
+
+[catalog]
+# TD/HEX 를 가져올 출처. 순서가 앞일수록 TD 값이 겹칠 때 우선합니다.
+sources = ["manual", "ofd", "filamentcolors"]
+# 출처별 신뢰 순서: manual(직접 입력) > ofd(제조사 공개값 위주) > filamentcolors(커뮤니티 측정)
+manual_csv = "data/manual_td.csv"
+# Open Filament Database: 비워 두면 GitHub 에서 zip 을 받습니다. 이미 clone 했으면 그 폴더 경로.
+ofd_path = ""
+ofd_zip_url = "https://codeload.github.com/SimplyPrint/open-filament-database/zip/refs/heads/main"
+# filamentcolors.xyz 는 TD 가 있는 스와치만 받습니다 (분당 100회 제한, 1초 간격 권장).
+filamentcolors_api = "https://filamentcolors.xyz/api/swatch/"
+# 국내에서 흔히 팔리는 브랜드(추정 목록 — 직접 고치세요). 시장 조사 우선순위를 높입니다.
+korea_brands = ["Bambu Lab", "eSUN", "Polymaker", "SUNLU", "Elegoo", "Creality",
+                "Anycubic", "JAYO", "Kingroon", "Eryone", "Prusament", "Overture",
+                "Snapmaker", "QIDI", "Geeetech", "Panchroma", "Fiberlogy"]
+
+[market]
+# 한 번에 처리할 필라멘트 수(n). --batch-size 로 덮어쓸 수 있습니다.
+batch_size = 20
+# 시장 정보가 이 시간보다 오래되면 다시 조사합니다.
+recheck_hours = 72
+# TD 가 없는 필라멘트도 시장 조사할지 (false 면 TD 있는 것만)
+include_without_td = true
+
+[naver]
+# 네이버 개발자센터(https://developers.naver.com) 앱의 검색 API 키.
+# 환경 변수 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 있으면 그쪽을 씁니다.
+enabled = true
+client_id = ""
+client_secret = ""
+endpoint = "https://openapi.naver.com/v1/search/shop.json"
+display = 40
+# 하루 호출 한도(개발자센터 기본 25,000). 넘지 않게 수집기가 셉니다.
+daily_limit = 20000
+
+# 재고 여부를 직접 알려 주는 Shopify 기반 공식몰. products.json 을 읽습니다.
+[[shopify]]
+name = "Bambu Lab 한국 공식몰"
+base_url = "https://kr.store.bambulab.com"
+brand = "Bambu Lab"
+enabled = true
