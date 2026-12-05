@@ -6,6 +6,9 @@ Python 3.11 이상 표준 라이브러리만 씁니다(설치할 패키지 없�
 
 ## 빠른 시작 (Windows)
 
+명령 프롬프트(cmd)에서는 `run.bat ...`, **PowerShell 에서는 `.\run.bat ...`** 처럼 앞에 `.\` 를 붙입니다.
+PowerShell 은 보안 때문에 현재 폴더의 프로그램을 이름만으로는 실행하지 않기 때문입니다.
+
 ```bat
 copy config.example.toml config.toml
 run.bat catalog          :: TD/HEX 목록 만들기 (처음 한 번, 이후 하루 1번이면 충분)
@@ -25,8 +28,8 @@ run.bat status           :: 진행 상황
 | TD, HEX, 물성 | [Open Filament Database](https://github.com/SimplyPrint/open-filament-database) (MIT) | 1.6만 색상, TD 는 일부(약 340개). 제조사 공개값 위주 |
 | TD, HEX | [filamentcolors.xyz API](https://filamentcolors.xyz) (CC BY 4.0) | TD 있는 스와치 약 730개, 커뮤니티 측정값 |
 | TD, HEX | `data/manual_td.csv` | 직접 입력(제조사 표, HueForge, TD-1 측정). 가장 우선 |
-| 가격, 재고 | Shopify 공식몰 `products.json` (예: Bambu Lab 한국몰) | 재고를 직접 표시 → "재고있음(공식몰 확인)" / "품절" |
-| 가격, 재고 (직구) | 해외 Shopify 공식몰 (config 에서 켬) | 외화 가격을 `[fx]` 환율로 원화 환산 → "해외 직구만 재고있음" |
+| 가격, 재고 (직구) | 해외 Shopify 공식몰: QIDI, SUNLU, Elegoo(미국), Polymaker(미국) | 외화 가격을 `[fx]` 환율로 원화 환산 → "해외 직구만 재고있음" |
+| 가격, 재고 (국내) | 국내 Shopify 공식몰 | Bambu Lab 한국몰은 상품 목록을 꺼 두어 현재 못 읽음. 국내 판매처는 아직 비어 있음 |
 | (종료) | 네이버 쇼핑 검색 API | 2026-07-31 종료. 코드만 남겨 두고 기본으로 꺼 둠 |
 
 TD 값이 여러 출처에 있으면 `manual > ofd > filamentcolors` 순으로 고르고, 전부 `td_values` 에 남깁니다.

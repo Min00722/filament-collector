@@ -59,43 +59,46 @@ EUR = 1600
 # 새 상점을 넣기 전에 `run.bat check-store <주소>` 로 읽을 수 있는지 확인하세요.
 # domestic = true 면 국내 판매처, false 면 해외 직구 판매처로 표시합니다.
 # brand 를 적으면 그 브랜드 필라멘트만 맞춰 봅니다(브랜드 단독 공식몰일 때).
+# Bambu Lab 한국몰은 products.json 을 꺼 두어(404) 지금은 읽을 수 없습니다(2026-12-05 확인).
 [[shopify]]
 name = "Bambu Lab 한국 공식몰"
 base_url = "https://kr.store.bambulab.com"
 brand = "Bambu Lab"
 domestic = true
 currency = "KRW"
-enabled = true
+enabled = false
 
-# 아래는 해외 공식몰 후보(Shopify 로 추정, 확인 전이라 꺼 둠). check-store 로 확인한 뒤 enabled = true 로 바꾸세요.
+# 해외 공식몰 (2026-12-05 check-store 로 읽기 확인, 가격은 USD).
+# brands: 이 상점이 파는 브랜드 이름들(catalog 의 브랜드 이름과 같게).
+# ship_from_prefer: 'Ship From' 같은 출고지 옵션이 있으면 이 값만 씁니다(비우면 전부).
 [[shopify]]
 name = "QIDI 공식몰"
 base_url = "https://qidi3d.com"
-brand = "QIDI"
+brands = ["QIDI Tech", "QIDI"]
 domestic = false
 currency = "USD"
-enabled = false
+enabled = true
 
 [[shopify]]
 name = "SUNLU 공식몰"
 base_url = "https://store.sunlu.com"
-brand = "SUNLU"
+brands = ["SUNLU"]
 domestic = false
 currency = "USD"
-enabled = false
+enabled = true
 
 [[shopify]]
-name = "Elegoo 공식몰"
+name = "Elegoo 공식몰(미국)"
 base_url = "https://us.elegoo.com"
-brand = "Elegoo"
+brands = ["Elegoo"]
 domestic = false
 currency = "USD"
-enabled = false
+enabled = true
 
 [[shopify]]
-name = "Polymaker 공식몰"
+name = "Polymaker 공식몰(미국)"
 base_url = "https://us.polymaker.com"
-brand = "Polymaker"
+brands = ["Polymaker", "Panchroma", "PolyLite", "PolyMax", "PolySonic", "PolyTerra", "PolyFlex"]
 domestic = false
 currency = "USD"
-enabled = false
+enabled = true

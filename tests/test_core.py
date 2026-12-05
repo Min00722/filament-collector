@@ -153,3 +153,34 @@ def test_naver_401_stops(tmp_path):
             raise Exception("HTTP 401: " + url)
     runner.run_batch(cfg, F401(), con, 5, log=lambda *a: None)
     assert F401.calls == 1
+
+
+def test_shopify_real_shapes():
+    prods = [
+        {"title": "Panchroma™ Matte PLA", "handle": "pm", "vendor": "Polymaker", "product_type": "Panchroma Filament",
+         "options": [{"name": "Color"}, {"name": "Type"}, {"name": "Net Weight"}],
+         "variants": [{"id": 1, "title": "Matte Charcoal Black / Spool / 1kg", "option1": "Matte Charcoal Black",
+                       "option2": "Spool", "option3": "1kg", "price": "18.99", "available": True},
+                      {"id": 2, "title": "Matte Charcoal Black / Spool / 3kg", "option1": "Matte Charcoal Black",
+                       "option2": "Spool", "option3": "3kg", "price": "55.99", "available": True}]},
+        {"title": "Polymaker™ HT-PLA Pro", "handle": "ht", "vendor": "Polymaker", "product_type": "Polymaker Filament",
+         "options": [{"name": "Color"}], "variants": [{"id": 3, "title": "Black", "option1": "Black", "price": "24.99", "available": True}]},
+        {"title": "Christmas Custom Filament Bundle 25 kg", "handle": "b", "vendor": "Polymaker", "product_type": "x",
+         "options": [{"name": "Color 1"}], "variants": [{"id": 4, "title": "Black", "option1": "Black", "price": "1", "available": True}]},
+    ]
+    fake = FakeFetcher({"products.json": {"products": prods}})
+    st = shopify.StoreCatalog({"name": "PM", "base_url": "https://p.example", "brands": ["Polymaker", "Panchroma"],
+                               "domestic": False, "currency": "USD"}, fake, {"USD": 1000})
+    o = st.offers_for({"brand": "Panchroma", "material": "PLA", "product": "Matte PLA", "color_name": "Charcoal Black", "hex": "#222222"})
+    assert o and o[0]["title"].startswith("Panchroma") and {x["weight_g"] for x in o} == {1000, 3000}
+    assert min(x["price_per_kg"] for x in o) == round(55990 / 3)
+    # PolyLite PLA 는 HT-PLA Pro 와 맞추면 안 된다
+    assert st.offers_for({"brand": "Polymaker", "material": "PLA", "product": "Polylite PLA", "color_name": "Black"}) == []
+    qidi = {"title": "ASA Filament", "handle": "asa", "vendor": "Qidi Tech", "product_type": "Filament",
+            "options": [{"name": "Weight"}, {"name": "Ship From"}, {"name": "Color"}],
+            "variants": [{"id": 5, "title": "x", "option1": "1 kg", "option2": "CHINA", "option3": "Green HEX Code #7FC61B",
+                          "price": "29.99", "available": True}]}
+    st2 = shopify.StoreCatalog({"name": "Q", "base_url": "https://q.example", "brands": ["QIDI Tech"], "currency": "USD",
+                                "domestic": False}, FakeFetcher({"products.json": {"products": [qidi]}}), {"USD": 1000})
+    assert st2.offers_for({"brand": "QIDI Tech", "material": "ASA", "product": "ASA", "color_name": "Green", "hex": "#80C020"})
+    assert not st2.offers_for({"brand": "QIDI Tech", "material": "ASA", "product": "ASA", "color_name": "Green", "hex": "#004000"})

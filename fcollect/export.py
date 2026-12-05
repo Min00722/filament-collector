@@ -41,9 +41,10 @@ def summarize(con) -> list[dict]:
         f = dict(f)
         offs = offers.get(f["id"], [])
         st = states.get(f["id"])
-        dom = [o for o in offs if o["price_krw"] and not o["stock"].startswith("overseas")]
-        priced = dom or [o for o in offs if o["price_krw"]]  # 국내 가격 우선, 없으면 해외 환산가
-        best = min(priced, key=lambda o: o["price_krw"]) if priced else None
+        # 대표 가격: 국내 > 해외, 재고 있음 > 없음, 그다음 kg당 가격이 가장 싼 것
+        priced = [o for o in offs if o["price_krw"]]
+        best = min(priced, key=lambda o: (o["stock"].startswith("overseas"), o["stock"].endswith("out_of_stock"),
+                                          o["price_per_kg"] or o["price_krw"])) if priced else None
         stocks = {o["stock"] for o in offs}
         if not st:
             stock = "unchecked"
