@@ -26,7 +26,7 @@ def run_batch(cfg, fetcher, con, n: int, log=print) -> dict:
     nav_ok = bool(cfg["naver"].get("enabled") and cfg["naver"].get("client_id") and cfg["naver"].get("client_secret"))
     if cfg["naver"].get("enabled") and not nav_ok:
         log("  네이버 API 키가 없어 네이버 쇼핑 조사는 건너뜁니다 (config.toml 또는 환경 변수 설정).")
-    stores = [shopify.StoreCatalog(s, fetcher) for s in cfg.get("shopify", []) if s.get("enabled", True)]
+    stores = [shopify.StoreCatalog(s, fetcher, cfg.get("fx", {})) for s in cfg.get("shopify", []) if s.get("enabled", True)]
     done = errors = 0
     stop_naver = False
     for item in batch:
@@ -44,6 +44,10 @@ def run_batch(cfg, fetcher, con, n: int, log=print) -> dict:
             except Exception as e:
                 errors += 1
                 notes.append(f"naver: {e}")
+                if "HTTP 401" in str(e) or "HTTP 403" in str(e):
+                    stop_naver = True
+                    log("  네이버 API 가 인증을 거부했습니다. 네이버 쇼핑 검색 API 는 2026-07-31 에 종료되었습니다. "
+                        "config.toml 의 [naver] enabled = false 로 두세요. 이번 실행에서는 더 부르지 않습니다.")
         for st in stores:
             offers = st.offers_for(item)
             if st.error:

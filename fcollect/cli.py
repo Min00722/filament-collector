@@ -67,6 +67,33 @@ def cmd_status(cfg, fetcher, con, args):
         print(f"  최근 실행: {r['started_at']} {r['kind']} {r['items']}개 오류 {r['errors']}")
 
 
+def cmd_check_store(cfg, fetcher, con, args):
+    """Shopify 상점을 읽을 수 있는지, 필라멘트가 몇 개인지, 통화가 무엇인지 확인한다."""
+    from fcollect.market import shopify
+    base = args.url.rstrip("/")
+    try:
+        allowed = fetcher.allowed(base + "/products.json")
+    except Exception as e:
+        print(f"robots.txt 확인 실패: {e}")
+        return
+    print(f"robots.txt: {'허용' if allowed else '막힘 (이 상점은 쓸 수 없습니다)'}")
+    if not allowed:
+        return
+    st = shopify.StoreCatalog({"name": base, "base_url": base}, fetcher)
+    prods = st.products()
+    if st.error:
+        print(f"products.json 읽기 실패: {st.error}")
+        print("Shopify 상점이 아니거나 목록을 막아 둔 상점입니다.")
+        return
+    fil = [p for p in prods if "filament" in (p.get("title", "") + p.get("product_type", "")).lower()
+           or "필라멘트" in p.get("title", "")]
+    print(f"상품 {len(prods)}개, 그중 필라멘트로 보이는 것 {len(fil)}개")
+    for p in fil[:5]:
+        v = (p.get("variants") or [{}])[0]
+        print(f"  - {p.get('title')} / {v.get('title')} : {v.get('price')} (재고 {v.get('available')})")
+    print("가격 숫자를 보고 통화(KRW/USD 등)를 config.toml 의 currency 에 적으세요.")
+
+
 def _catalog_age_hours(con) -> float:
     r = con.execute("SELECT MAX(finished_at) FROM runs WHERE kind='catalog'").fetchone()[0]
     if not r:
@@ -107,11 +134,13 @@ def main(argv=None) -> int:
     e = sub.add_parser("export", help="CSV/JSON/mixcolor/HTML 내보내기")
     e.add_argument("--mixcolor-all", action="store_true", help="TD 없는 필라멘트도 mixcolor 파일에 넣기")
     sub.add_parser("status", help="진행 상황")
+    cs = sub.add_parser("check-store", help="Shopify 상점을 쓸 수 있는지 확인")
+    cs.add_argument("url", help="상점 주소, 예: https://kr.store.bambulab.com")
     args = p.parse_args(argv)
     cfg, fetcher, con = _setup(args)
     try:
         {"catalog": cmd_catalog, "market": cmd_market, "run": cmd_run,
-         "export": cmd_export, "status": cmd_status}[args.cmd](cfg, fetcher, con, args)
+         "export": cmd_export, "status": cmd_status, "check-store": cmd_check_store}[args.cmd](cfg, fetcher, con, args)
     except KeyboardInterrupt:
         print("\n멈췄습니다. 다음 실행 때 이어서 합니다.")
     finally:

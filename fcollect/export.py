@@ -10,7 +10,8 @@ from pathlib import Path
 from fcollect import colors, db
 
 STOCK_LABEL = {"in_stock": "재고있음(공식몰 확인)", "listed": "판매중(추정)",
-               "out_of_stock": "품절", "none": "국내 판매처 못 찾음", "unchecked": "미조사"}
+               "out_of_stock": "품절", "overseas": "해외 직구만 재고있음", "none": "판매처 못 찾음",
+               "unchecked": "미조사"}
 
 CSV_COLS = ["id", "color_class", "brand", "material", "product", "color_name", "hex", "hex_source",
             "td", "td_source", "kind_guess", "min_price_krw", "min_price_per_kg", "min_price_mall",
@@ -40,7 +41,8 @@ def summarize(con) -> list[dict]:
         f = dict(f)
         offs = offers.get(f["id"], [])
         st = states.get(f["id"])
-        priced = [o for o in offs if o["price_krw"]]
+        dom = [o for o in offs if o["price_krw"] and not o["stock"].startswith("overseas")]
+        priced = dom or [o for o in offs if o["price_krw"]]  # 국내 가격 우선, 없으면 해외 환산가
         best = min(priced, key=lambda o: o["price_krw"]) if priced else None
         stocks = {o["stock"] for o in offs}
         if not st:
@@ -51,9 +53,12 @@ def summarize(con) -> list[dict]:
             stock = "listed"
         elif "out_of_stock" in stocks:
             stock = "out_of_stock"
+        elif "overseas_in_stock" in stocks:
+            stock = "overseas"
         else:
             stock = "none"
-        basis = sorted({o["stock_basis"] for o in offs if o["stock"] == stock and o["stock_basis"]})
+        want = "overseas_in_stock" if stock == "overseas" else stock
+        basis = sorted({o["stock_basis"] for o in offs if o["stock"] == want and o["stock_basis"]})
         links = _loads(f["links"], [])
         out.append({
             **{k: f[k] for k in ("id", "color_class", "brand", "material", "product", "color_name", "hex",

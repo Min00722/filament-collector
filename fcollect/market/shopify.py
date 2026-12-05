@@ -9,8 +9,11 @@ from fcollect import matching
 
 
 class StoreCatalog:
-    def __init__(self, store: dict, fetcher, max_pages: int = 20):
+    def __init__(self, store: dict, fetcher, fx: dict | None = None, max_pages: int = 20):
         self.store = store
+        self.currency = (store.get("currency") or "KRW").upper()
+        self.rate = float((fx or {}).get(self.currency, 1 if self.currency == "KRW" else 0)) or None
+        self.domestic = bool(store.get("domestic", True))
         self.fetcher = fetcher
         self.max_pages = max_pages
         self._products: list[dict] | None = None
@@ -46,9 +49,10 @@ class StoreCatalog:
                 if sc < 0.7:
                     continue
                 try:
-                    price = int(float(v.get("price") or 0)) or None
+                    raw_price = float(v.get("price") or 0) or None
                 except ValueError:
-                    price = None
+                    raw_price = None
+                price = round(raw_price * self.rate) if raw_price and self.rate else None
                 grams = matching.parse_weight_g(full) or v.get("grams")
                 avail = v.get("available")
                 out.append({
@@ -58,8 +62,11 @@ class StoreCatalog:
                     "weight_g": grams or None,
                     "price_per_kg": round(price * 1000 / grams) if price and grams else None,
                     "url": f"{self.store['base_url'].rstrip('/')}/products/{p.get('handle')}?variant={v.get('id')}",
-                    "stock": "in_stock" if avail is True else "out_of_stock" if avail is False else "unknown",
-                    "stock_basis": "공식몰 재고 표시(products.json available)",
+                    "stock": ("in_stock" if avail is True else "out_of_stock" if avail is False else "unknown")
+                    if self.domestic else ("overseas_in_stock" if avail is True else "overseas_out_of_stock"),
+                    "stock_basis": ("공식몰 재고 표시(products.json available)" if self.domestic
+                                    else "해외 공식몰 재고 표시, 직구") + ("" if self.currency == "KRW"
+                                    else f", {raw_price} {self.currency} 를 환율 {self.rate} 로 환산"),
                     "match_score": sc,
                 })
         out.sort(key=lambda o: (-o["match_score"], o["price_krw"] or 10**9))

@@ -52,7 +52,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12px}
   <label>소재 <select id="mat"><option value="">전체</option></select></label>
   <label>TD <input id="tdMin" type="number" step="0.1" placeholder="최소"> ~ <input id="tdMax" type="number" step="0.1" placeholder="최대"></label>
   <label><input id="tdOnly" type="checkbox" checked> TD 있는 것만</label>
-  <label>재고 <select id="stock"><option value="">전체</option><option value="buyable">국내 구매 가능</option><option value="in_stock">재고있음(확인)</option><option value="listed">판매중(추정)</option><option value="out_of_stock">품절</option><option value="none">판매처 없음</option><option value="unchecked">미조사</option></select></label>
+  <label>재고 <select id="stock"><option value="">전체</option><option value="buyable">국내 구매 가능</option><option value="in_stock">재고있음(확인)</option><option value="listed">판매중(추정)</option><option value="out_of_stock">품절</option><option value="overseas">해외 직구만</option><option value="none">판매처 없음</option><option value="unchecked">미조사</option></select></label>
   <label>최대 가격/kg <input id="pMax" type="number" step="1000" placeholder="원"></label>
 </div>
 <main>

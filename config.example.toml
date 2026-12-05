@@ -39,9 +39,9 @@ recheck_hours = 72
 include_without_td = true
 
 [naver]
-# 네이버 개발자센터(https://developers.naver.com) 앱의 검색 API 키.
-# 환경 변수 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 있으면 그쪽을 씁니다.
-enabled = true
+# 주의: 네이버 쇼핑 검색 API 는 2026-07-31 에 종료되어 지금은 401 오류만 납니다.
+# 네이버가 다시 열거나 같은 형식의 대체 엔드포인트가 생길 때를 위해 코드만 남겨 둡니다.
+enabled = false
 client_id = ""
 client_secret = ""
 endpoint = "https://openapi.naver.com/v1/search/shop.json"
@@ -49,9 +49,53 @@ display = 40
 # 하루 호출 한도(개발자센터 기본 25,000). 넘지 않게 수집기가 셉니다.
 daily_limit = 20000
 
+# 외화 가격을 원화로 바꿀 때 쓰는 환율(직접 고치세요. 자동 갱신 안 함).
+[fx]
+KRW = 1
+USD = 1450
+EUR = 1600
+
 # 재고 여부를 직접 알려 주는 Shopify 기반 공식몰. products.json 을 읽습니다.
+# 새 상점을 넣기 전에 `run.bat check-store <주소>` 로 읽을 수 있는지 확인하세요.
+# domestic = true 면 국내 판매처, false 면 해외 직구 판매처로 표시합니다.
+# brand 를 적으면 그 브랜드 필라멘트만 맞춰 봅니다(브랜드 단독 공식몰일 때).
 [[shopify]]
 name = "Bambu Lab 한국 공식몰"
 base_url = "https://kr.store.bambulab.com"
 brand = "Bambu Lab"
+domestic = true
+currency = "KRW"
 enabled = true
+
+# 아래는 해외 공식몰 후보(Shopify 로 추정, 확인 전이라 꺼 둠). check-store 로 확인한 뒤 enabled = true 로 바꾸세요.
+[[shopify]]
+name = "QIDI 공식몰"
+base_url = "https://qidi3d.com"
+brand = "QIDI"
+domestic = false
+currency = "USD"
+enabled = false
+
+[[shopify]]
+name = "SUNLU 공식몰"
+base_url = "https://store.sunlu.com"
+brand = "SUNLU"
+domestic = false
+currency = "USD"
+enabled = false
+
+[[shopify]]
+name = "Elegoo 공식몰"
+base_url = "https://us.elegoo.com"
+brand = "Elegoo"
+domestic = false
+currency = "USD"
+enabled = false
+
+[[shopify]]
+name = "Polymaker 공식몰"
+base_url = "https://us.polymaker.com"
+brand = "Polymaker"
+domestic = false
+currency = "USD"
+enabled = false

@@ -46,7 +46,7 @@ class FakeFetcher:
 
 def _cfg(tmp_path):
     cfg = config.load(str(ROOT / "config.example.toml"))
-    cfg["naver"].update(client_id="x", client_secret="y")
+    cfg["naver"].update(enabled=True, client_id="x", client_secret="y")
     cfg["shopify"] = [{"name": "공식몰", "base_url": "https://shop.example", "brand": "Bambu Lab"}]
     return cfg
 
@@ -121,3 +121,35 @@ def test_ofd_fixture(tmp_path):
     (base / "stores/kr/store.json").write_text(json.dumps({"id": "kr", "name": "KR shop", "ships_to": ["KR"]}))
     recs = list(ofd.records(ofd._Tree.from_dir(base)))
     assert recs[0]["td"] == 3.5 and recs[0]["ships_to_kr"] and recs[0]["props"]["density"] == 1.24
+
+
+def test_overseas_store_fx(tmp_path):
+    item = {"brand": "SUNLU", "material": "PLA", "product": "PLA", "color_name": "Black"}
+    fake = FakeFetcher({"products.json": {"products": [{"title": "SUNLU PLA Filament 1kg", "handle": "pla",
+                        "variants": [{"id": 3, "title": "Black", "price": "19.99", "available": True}]}]}})
+    st = shopify.StoreCatalog({"name": "SUNLU", "base_url": "https://s.example", "brand": "SUNLU",
+                               "domestic": False, "currency": "USD"}, fake, {"USD": 1450})
+    o = st.offers_for(item)[0]
+    assert o["price_krw"] == round(19.99 * 1450) and o["stock"] == "overseas_in_stock"
+    assert o["price_per_kg"] == o["price_krw"]
+
+
+def test_naver_401_stops(tmp_path):
+    cfg = _cfg(tmp_path)
+    cfg["shopify"] = []
+    con = db.connect(tmp_path / "t.db")
+    _seed(con, cfg)
+    m = catalog.Merger()
+    m.add({"brand": "Bambu Lab", "material": "PLA", "product": "PLA Basic", "color_name": "Red",
+           "hex": "#D52B1E", "td": None, "props": {}, "links": [], "source": "ofd"})
+    for it in m.items.values():
+        db.upsert_filament(con, catalog.finalize(it, cfg))
+    con.commit()
+
+    class F401:
+        calls = 0
+        def get_json(self, url, **kw):
+            F401.calls += 1
+            raise Exception("HTTP 401: " + url)
+    runner.run_batch(cfg, F401(), con, 5, log=lambda *a: None)
+    assert F401.calls == 1
