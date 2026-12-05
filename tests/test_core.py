@@ -204,3 +204,15 @@ def test_covered_brands_first(tmp_path):
                                        ("#F49AC1", "Pink"), ("#204030", "Emerald Green & Black")])
 def test_classify_excluded(hex_, name):
     assert colors.classify(hex_, name)[0] is None
+
+
+def test_color_option_with_product_words():
+    prods = [{"title": "Panchroma™ Silk PLA", "handle": "s", "vendor": "Polymaker", "product_type": "Panchroma Filament",
+              "options": [{"name": "Color"}], "variants": [{"id": 1, "title": "Silk Green", "option1": "Silk Green",
+                                                            "price": "20", "available": True}]}]
+    st = shopify.StoreCatalog({"name": "P", "base_url": "https://p", "brands": ["Panchroma"], "currency": "USD",
+                               "domestic": False}, FakeFetcher({"products.json": {"products": prods}}), {"USD": 1000})
+    assert st.offers_for({"brand": "Panchroma", "material": "PLA", "product": "PLA Silk", "color_name": "Green"})
+    assert not st.offers_for({"brand": "Panchroma", "material": "PLA", "product": "PLA Silk", "color_name": "Red"})
+    assert colors.classify("#20A0A0", "Chameleon Teal Yellow")[0] is None
+    assert colors.classify("#F0F0F0", "White To Glow Green")[0] is None

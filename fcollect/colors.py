@@ -42,7 +42,9 @@ NAME_HINTS = {
 HEX_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
 
 # 한 가지 색이 아닌 필라멘트(그라데이션, 2색, 무지개 등)는 분류하지 않는다
-MULTI_RE = re.compile(r"&|\+|/|\bdual\b|\btri\b|gradient|rainbow|multi|tricolor|bicolor|galaxy|marble|그라데이션|무지개", re.I)
+MULTI_RE = re.compile(r"&|\+|/|\bdual\b|\btri\b|gradient|rainbow|multi|tricolor|bicolor|galaxy|marble|chameleon|\bto\b|그라데이션|무지개", re.I)
+# 제품명으로 거르는 2색·그라데이션 제품군 (PLA+ 의 + 는 해당 없음)
+PRODUCT_MULTI_RE = re.compile(r"\bdual\b|\btri\b|gradient|rainbow|multi|tricolor|bicolor|chameleon|그라데이션|무지개", re.I)
 # W 로 보이더라도 투명·내추럴·회색 계열 이름이면 흰색으로 치지 않는다
 # 노랑 구간이어도 이런 이름은 노랑으로 치지 않는다
 NOT_YELLOW_RE = re.compile(r"olive|khaki|brown|beige|bronze|gold|tan|sand|올리브|카키|갈색|베이지|골드", re.I)

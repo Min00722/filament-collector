@@ -86,6 +86,8 @@ class Merger:
 
 
 def finalize(it: dict, cfg) -> dict | None:
+    if colors.PRODUCT_MULTI_RE.search(it["product"] or ""):  # 2색·그라데이션 제품군
+        return None
     cls, conf = colors.classify(it["hex"], it["color_name"])
     if cls not in cfg["general"].get("colors", colors.CLASSES):
         return None

@@ -142,7 +142,9 @@ class StoreCatalog:
             if self.ship_pref and si is not None and pick(si).lower() not in self.ship_pref:
                 continue
             hexm = HEX_IN_TEXT.search(ctext)
-            ctoks = tokens(HEX_IN_TEXT.sub(" ", ctext), drop | {"hex", "code"} | tokens(item["material"]))
+            # 색 옵션에 붙은 제품 낱말(Matte, Silk 등)은 색 이름 비교에서 뺀다
+            prod_words = (tokens(p.get("title", ""), drop) | tokens(item["product"], drop)) - want_color
+            ctoks = tokens(HEX_IN_TEXT.sub(" ", ctext), drop | {"hex", "code"} | tokens(item["material"]) | prod_words)
             ctoks = {t for t in ctoks if not t.isdigit()}  # 색 번호(10603 등) 무시
             csim = jaccard(want_color, ctoks)
             if csim < 0.6:
